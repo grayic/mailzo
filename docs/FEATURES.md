@@ -80,6 +80,7 @@ Who built what, where it lives, and its key commits, so nobody builds the same t
 | Download progress: in the middle while a new inbox's list is blank, in the sidebar after, one count and one bar | `App.tsx`, `ThreadList.tsx` (`FirstLoad`), `Sidebar.tsx`, `ui.tsx` (`DownloadBar`) | Farhan, merged by Faridul | 38d47ad, e551f02 |
 | Full-width (Gmail-style) layout | `styles.css`, `ThreadList.tsx`, `BulkPanel.tsx` | Farhan, then Faridul | 48db12e, 3e86ccc, 4b7fd15, d4fe4a7 |
 | Sidebar rail, reordering and hiding | `Sidebar.tsx`, `app/ui/dragOrder.ts` | Faridul | 72a4c93, cf4095d, 920dadf |
+| Subfolders show under their parent folder, and fold away with an arrow | `core/src/imap.rs` (`nearest_parent`), `store.rs` (`folders.parent`), `Sidebar.tsx` | Malico | bc9af9a, 239a3f4 |
 | Back and forward, also with a mouse's side buttons (Logi Options+ too) and ⌘← ⌘→ | `App.tsx`, `Sidebar.tsx`, `app/src-tauri/src/mouse_buttons.rs` | Faridul | 736bdd0, d8d013c, 311132a, a7aaf4b |
 | Settings search, inbox order, Settings in the app menu | `settings/SettingsWindow.tsx` | Faridul | 6024c5b, 9d0d86c, 57cc10f |
 | Calendar | `CalendarView.tsx`, `core/src/calendar.rs` | (before this list) | |

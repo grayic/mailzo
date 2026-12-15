@@ -198,6 +198,8 @@ pub struct Folder {
     pub path: String,
     pub name: String,
     pub role: String,
+    /// The folder this one sits inside on the server, when it's in the list too.
+    pub parent_id: Option<i64>,
     pub total: i64,
     pub unread: i64,
     pub last_synced_at: Option<i64>,
@@ -370,6 +372,9 @@ pub struct SyncStats {
     pub more_to_download: bool,
     /// Emails read, unread, starred or unstarred elsewhere.
     pub flags_changed: usize,
+    /// A folder was added, removed, renamed or moved on the server, so the sidebar should
+    /// look again even when no mail changed.
+    pub folders_changed: bool,
     /// New unread mail in the inbox, for notifications.
     #[serde(skip)]
     pub new_mail: Vec<NewMail>,

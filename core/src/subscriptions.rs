@@ -1861,7 +1861,10 @@ mod tests {
             .insert_account("a@x.test", "A", "x.test", 993, Security::Tls, "a")
             .unwrap();
         let f = s
-            .replace_folders(a.id, &[("INBOX".into(), "Inbox".into(), "inbox".into())])
+            .replace_folders(
+                a.id,
+                &[("INBOX".into(), "Inbox".into(), "inbox".into(), None)],
+            )
             .unwrap()[0]
             .0;
         let one = |uid: u32, subject: &str, date: i64| IncomingMessage {

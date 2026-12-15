@@ -65,8 +65,8 @@ fn a_hundred_thousand_emails_stay_quick() {
         .replace_folders(
             account.id,
             &[
-                ("INBOX".into(), "Inbox".into(), "inbox".into()),
-                ("Sent".into(), "Sent".into(), "sent".into()),
+                ("INBOX".into(), "Inbox".into(), "inbox".into(), None),
+                ("Sent".into(), "Sent".into(), "sent".into(), None),
             ],
         )
         .unwrap();

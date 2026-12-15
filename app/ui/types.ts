@@ -50,6 +50,8 @@ export interface Folder {
   path: string;
   name: string;
   role: string;
+  /** The folder this one sits inside on the server, when it's in the list too. */
+  parent_id: number | null;
   total: number;
   unread: number;
   last_synced_at: number | null;
@@ -260,6 +262,8 @@ export interface SyncStats {
   more_to_download: boolean;
   /** Emails read, unread, starred or unstarred elsewhere. */
   flags_changed: number;
+  /** A folder was added, removed, renamed or moved on the server. */
+  folders_changed: boolean;
   /** New mail checked and spam moved. */
   filtered: number;
 }

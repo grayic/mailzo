@@ -935,6 +935,58 @@ input.plain-input:not([type]) {
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
+.nav-item-sub {
+  padding-left: calc(var(--s-5) + var(--depth) * var(--s-8));
+}
+
+.nav-row {
+  position: relative;
+}
+
+.nav-item-parent {
+  padding-right: calc(var(--s-4) + var(--h-xs));
+}
+
+.nav-item-parent .nav-grip {
+  right: calc(var(--s-4) + var(--h-xs));
+}
+
+.nav-fold {
+  position: absolute;
+  top: calc(var(--h-xl) / 2);
+  right: var(--s-3);
+  display: grid;
+  place-items: center;
+  width: var(--h-xs);
+  height: var(--h-xs);
+  border-radius: var(--r-s);
+  color: var(--ink-3);
+  transform: translateY(-50%);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.nav-fold:hover {
+  background: var(--press);
+  color: var(--ink);
+}
+
+.nav-row:has(.nav-fold:hover) .nav-item:not([aria-current="true"]) {
+  background: var(--hover);
+}
+
+.nav-fold svg {
+  transform: rotate(-90deg);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.nav-fold[aria-expanded="true"] svg {
+  transform: none;
+}
+
+.nav-dragging .nav-fold {
+  visibility: hidden;
+}
+
 .nav-item svg {
   flex-shrink: 0;
   color: var(--ink-3);
@@ -6754,7 +6806,8 @@ textarea.event-plain:focus {
     display: none;
   }
 
-  .app[data-rail] .nav-grip {
+  .app[data-rail] .nav-grip,
+  .app[data-rail] .nav-fold {
     display: none;
   }
 
@@ -6795,7 +6848,9 @@ textarea.event-plain:focus {
     scrollbar-width: none;
   }
 
-  .app[data-rail] .nav-item {
+  .app[data-rail] .nav-item,
+  .app[data-rail] .nav-item-sub,
+  .app[data-rail] .nav-item-parent {
     position: relative;
     justify-content: center;
     width: var(--h-xl);

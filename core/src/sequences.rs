@@ -926,9 +926,9 @@ mod tests {
                 "me",
             )
             .unwrap();
-        let folders: Vec<(String, String, String)> = [("INBOX", "inbox"), ("Junk", "junk")]
+        let folders: Vec<crate::store::FolderRow> = [("INBOX", "inbox"), ("Junk", "junk")]
             .iter()
-            .map(|(p, r)| (p.to_string(), p.to_string(), r.to_string()))
+            .map(|(p, r)| (p.to_string(), p.to_string(), r.to_string(), None))
             .collect();
         let made = store.replace_folders(a.id, &folders).unwrap();
         let now = crate::identity::unix_now();

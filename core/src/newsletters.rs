@@ -381,7 +381,10 @@ mod tests {
             .unwrap()
             .id;
         let folder = s
-            .replace_folders(account, &[("INBOX".into(), "Inbox".into(), "inbox".into())])
+            .replace_folders(
+                account,
+                &[("INBOX".into(), "Inbox".into(), "inbox".into(), None)],
+            )
             .unwrap()[0]
             .0;
         let email = |uid: u32, address: &str| IncomingMessage {
@@ -463,7 +466,10 @@ mod tests {
             .unwrap()
             .id;
         let folder = s
-            .replace_folders(account, &[("INBOX".into(), "Inbox".into(), "inbox".into())])
+            .replace_folders(
+                account,
+                &[("INBOX".into(), "Inbox".into(), "inbox".into(), None)],
+            )
             .unwrap()[0]
             .0;
         let email = |uid: u32, address: &str, auth: &str| IncomingMessage {

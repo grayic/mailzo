@@ -52,6 +52,12 @@ const MORE_KEY = "sidebar-more";
 const MORE_FOLDERS_KEY = "sidebar-more-folders";
 /** How many of someone's own folders show before the rest go under More. */
 const FOLDERS_SHOWN = 5;
+/** Paths folded away, by account. Unlisted means open, so no folder hides until someone folds it. */
+const FOLDED_KEY = "sidebar-folded-folders";
+
+/** Inbox, Sent and the like always sit at the top, even when the server keeps them inside
+ * another folder. */
+const canNest = (f: Folder) => f.role === "folder";
 
 const readArrangement = (): Arrangement => {
   try {
@@ -260,6 +266,13 @@ export function Sidebar({
   );
   const [deleting, setDeleting] = useState<Folder | null>(null);
   const [arrangement, setArrangement] = useState(readArrangement);
+  const [folded, setFolded] = useState<Record<string, string[]>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(FOLDED_KEY) ?? "{}") ?? {};
+    } catch {
+      return {};
+    }
+  });
   /** Whether what's been hidden is showing, so it can be put back. */
   const [showingHidden, setShowingHidden] = useState(false);
   const [moreOpen, setMoreOpen] = useState(() => {
@@ -327,19 +340,46 @@ export function Sidebar({
   const folderGroup = selected ? `folders:${selected.email}` : "";
   const folders = arranged(selected ? (foldersBy[selected.id] ?? []) : [], (f) => f.path, arrangement[folderGroup]?.order ?? []);
   const visibleFolders = folders.filter((f) => !hiddenIn(folderGroup).includes(f.path));
+  const parentOf = (f: Folder) => (canNest(f) ? folders.find((p) => p.id === f.parent_id) : undefined);
+  // A subfolder shows under its parent, so hiding the parent hides it too.
+  const subfoldersOf = (f: Folder) => visibleFolders.filter((sub) => parentOf(sub) === f);
+  const holdsOpenFolder = (f: Folder): boolean =>
+    subfoldersOf(f).some((sub) => sub.id === currentFolderId || holdsOpenFolder(sub));
+  const isFolded = (f: Folder) => (folded[folderGroup] ?? []).includes(f.path);
+  const toggleFolded = (f: Folder) =>
+    setFolded((now) => {
+      const was = now[folderGroup] ?? [];
+      const next = {
+        ...now,
+        [folderGroup]: was.includes(f.path) ? was.filter((path) => path !== f.path) : [...was, f.path],
+      };
+      try {
+        localStorage.setItem(FOLDED_KEY, JSON.stringify(next));
+      } catch {
+        // Kept for now, though not for next time.
+      }
+      return next;
+    });
+  const withSubfolders = (f: Folder, depth = 0): { folder: Folder; depth: number }[] => [
+    { folder: f, depth },
+    ...(isFolded(f) ? [] : subfoldersOf(f).flatMap((sub) => withSubfolders(sub, depth + 1))),
+  ];
+  const topFolders = visibleFolders.filter((f) => !parentOf(f));
   // Inbox, Sent and the like always show, and the first few of their own folders; the rest
   // wait under More. The one that's open always stays in sight.
-  const ownFolders = visibleFolders.filter((f) => f.role === "folder");
+  const ownFolders = topFolders.filter((f) => f.role === "folder");
   const overflow = ownFolders.length > FOLDERS_SHOWN ? ownFolders.slice(FOLDERS_SHOWN) : [];
-  const shownFolders = visibleFolders.filter((f) => !overflow.includes(f));
-  const moreFoldersShowing = moreFoldersOpen || overflow.some((f) => f.id === currentFolderId);
+  const shownRows = topFolders.filter((f) => !overflow.includes(f)).flatMap((f) => withSubfolders(f));
+  const overflowRows = overflow.flatMap((f) => withSubfolders(f));
+  const showsOpenFolder = (f: Folder) => f.id === currentFolderId || holdsOpenFolder(f);
+  const moreFoldersShowing = moreFoldersOpen || overflow.some(showsOpenFolder);
   const hiddenFolders = folders.filter((f) => hiddenIn(folderGroup).includes(f.path));
   const viewDrag = useDragOrder(
     shownViews.map((x) => x.id),
     (ids) => reorder("views", ids),
   );
   const folderDrag = useDragOrder(
-    shownFolders.map((f) => f.path),
+    shownRows.map(({ folder }) => folder.path),
     (paths) => reorder(folderGroup, paths),
   );
 
@@ -367,15 +407,20 @@ export function Sidebar({
     );
   };
 
-  const folderRow = (f: Folder, hidden: boolean, i = 0, still = hidden) => {
-    const { moving, ...row } = folderDrag.row(f.path, i);
-    return (
+  const folderRow = (f: Folder, hidden: boolean, i = 0, still = hidden, depth = 0) => {
+    const { moving, style, ...row } = folderDrag.row(f.path, i);
+    // A hidden folder is listed alone, without what's inside it.
+    const hasSubfolders = !hidden && subfoldersOf(f).length > 0;
+    const dragStyle = still ? {} : style;
+    const depthStyle = depth > 0 ? { "--depth": depth } : {};
+    const button = (
       <button
         key={f.id}
-        className={`nav-item ${moving ? "nav-item-moving" : ""} ${hidden ? "nav-item-hidden" : ""}`}
+        className={`nav-item ${moving ? "nav-item-moving" : ""} ${hidden ? "nav-item-hidden" : ""} ${hasSubfolders ? "nav-item-parent" : ""} ${depth > 0 ? "nav-item-sub" : ""}`}
         aria-current={f.id === currentFolderId}
         {...named(f.role === "inbox" && f.unread > 0 ? tx("{name}, {n} unread", { name: folderLabel(f), n: f.unread }) : folderLabel(f))}
         {...(still ? {} : row)}
+        style={{ ...dragStyle, ...depthStyle } as React.CSSProperties}
         onClick={() => {
           if (still || folderDrag.clicked()) onPickFolder(f.id);
         }}
@@ -389,6 +434,24 @@ export function Sidebar({
         )}
         {!still && <Icon icon={DragDropVerticalIcon} size="xs" className="nav-grip" />}
       </button>
+    );
+    if (!hasSubfolders) return button;
+    const open = !isFolded(f);
+    // Beside the row, not in it, since one button can't hold another.
+    return (
+      <div key={f.id} className="nav-row">
+        {button}
+        <button
+          type="button"
+          className="nav-fold"
+          aria-expanded={open}
+          aria-label={tx("Subfolders of {name}", { name: folderLabel(f) })}
+          data-tip={open ? tx("Hide subfolders") : tx("Show subfolders")}
+          onClick={() => toggleFolded(f)}
+        >
+          <Icon icon={ArrowDown01Icon} size="xs" />
+        </button>
+      </div>
     );
   };
 
@@ -528,12 +591,14 @@ export function Sidebar({
           )}
         </div>
         <div ref={folderDrag.list} className={folderDrag.listClass}>
-          {shownFolders.map((f, i) => folderRow(f, false, i))}
+          {shownRows.map(({ folder, depth }, i) => folderRow(folder, false, i, false, depth))}
         </div>
         {overflow.length > 0 && (
           <>
             {moreFoldersShowing && (
-              <div className="nav-more-list">{overflow.map((f) => folderRow(f, false, 0, true))}</div>
+              <div className="nav-more-list">
+                {overflowRows.map(({ folder, depth }) => folderRow(folder, false, 0, true, depth))}
+              </div>
             )}
             <button
               type="button"

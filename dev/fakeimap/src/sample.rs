@@ -9,6 +9,11 @@ pub fn seed(server: &FakeServer) {
     server.add_folder("Archive", &["\\HasNoChildren", "\\Archive"], 1);
     server.add_folder("Trash", &["\\HasNoChildren", "\\Trash"], 1);
     server.add_folder("Junk", &["\\HasNoChildren", "\\Junk"], 1);
+    server.add_folder("Clients", &["\\HasChildren"], 1);
+    server.add_folder("Clients/Acme", &["\\HasChildren"], 1);
+    server.add_folder("Clients/Acme/2026", &["\\HasChildren"], 1);
+    server.add_folder("Clients/Acme/2026/Invoices", &["\\HasNoChildren"], 1);
+    server.add_folder("Clients/Globex", &["\\HasNoChildren"], 1);
 
     let msg = |from: &str, id: &str, refs: &str, subject: &str, date: &str, body: &str| {
         let refs = if refs.is_empty() {

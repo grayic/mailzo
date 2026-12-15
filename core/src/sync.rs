@@ -83,11 +83,13 @@ pub async fn sync_account(
     let mut conn = ImapConnection::connect(account, password, reach).await?;
 
     let remote = with_chosen_roles(conn.folders().await?, account);
-    let list: Vec<(String, String, String)> = remote
+    let list: Vec<crate::store::FolderRow> = remote
         .into_iter()
-        .map(|f| (f.path, f.name, f.role))
+        .map(|f| (f.path, f.name, f.role, f.parent))
         .collect();
+    let before = store.folder_layout(account.id)?;
     let folders = store.replace_folders(account.id, &list)?;
+    stats.folders_changed = store.folder_layout(account.id)? != before;
 
     let mut gone = false;
     for (folder_id, path, role) in &folders {

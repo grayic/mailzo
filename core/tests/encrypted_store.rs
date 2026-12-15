@@ -63,7 +63,7 @@ fn plain_store_with_mail(path: &Path) {
     let folders = store
         .replace_folders(
             account.id,
-            &[("INBOX".into(), "Inbox".into(), "inbox".into())],
+            &[("INBOX".into(), "Inbox".into(), "inbox".into(), None)],
         )
         .unwrap();
     let inbox = folders[0].0;

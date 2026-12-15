@@ -12,6 +12,7 @@ const report = (file, line, text, why) => problems.push(`${file}:${line}  ${why}
 const tokens = readFileSync(join(ui, "tokens.css"), "utf8");
 const defined = new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
 defined.add("--h"); // Each avatar's hue, set from the person's name.
+defined.add("--depth"); // How many levels down a subfolder sits, set on its sidebar row.
 
 // In these, a raw size is a mistake. Hairlines (borders and rings) are allowed.
 const TOKEN_ONLY = /^\s*(font-size|font-weight|padding(-\w+)?|margin(-\w+)?|gap|border-radius|z-index|line-height|letter-spacing|height|min-height|max-height|width|min-width|max-width|font-family|top|left|right|bottom)\s*:\s*(.+);/;

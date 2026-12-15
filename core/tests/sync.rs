@@ -146,6 +146,34 @@ async fn syncing_again_adds_no_duplicates_when_nothing_is_new() {
 }
 
 #[tokio::test]
+async fn a_new_subfolder_shows_under_its_parent_after_a_refresh_with_no_new_mail() {
+    let r = rig().await;
+    r.server.add_folder("Clients", &["\\HasChildren"], 1);
+    r.server.add_folder("Clients/Acme", &[], 1);
+    let first = r.sync().await;
+    assert_eq!(first["folders_changed"], true);
+    let again = r.sync().await;
+    assert_eq!(again["folders_changed"], false);
+
+    r.server.add_folder("Clients/Globex", &[], 1);
+    let stats = r.sync().await;
+    assert_eq!(stats["new_messages"], 0);
+    assert_eq!(stats["folders_changed"], true);
+    let folders = r
+        .engine
+        .call("list_folders", json!({ "account_id": r.account_id }))
+        .await
+        .unwrap();
+    let folders = folders.as_array().unwrap();
+    let id_of = |path: &str| folders.iter().find(|f| f["path"] == path).unwrap()["id"].clone();
+    let parent_of =
+        |path: &str| folders.iter().find(|f| f["path"] == path).unwrap()["parent_id"].clone();
+    assert_eq!(parent_of("Clients/Globex"), id_of("Clients"));
+    assert_eq!(parent_of("Clients/Acme"), id_of("Clients"));
+    assert_eq!(parent_of("Clients"), Value::Null);
+}
+
+#[tokio::test]
 async fn new_mail_arrives_on_the_next_sync() {
     let r = rig().await;
     r.add("INBOX", "a@t", None, false);
