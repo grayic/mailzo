@@ -294,7 +294,7 @@ impl Engine {
             }
         }
         conn.delete_folder(&path).await?;
-        let list: Vec<(String, String, String, Option<String>)> =
+        let list: Vec<crate::store::FolderRow> =
             crate::sync::with_chosen_roles(conn.folders().await?, &account)
                 .into_iter()
                 .map(|f| (f.path, f.name, f.role, f.parent))

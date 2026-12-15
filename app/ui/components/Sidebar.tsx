@@ -52,8 +52,7 @@ const MORE_KEY = "sidebar-more";
 const MORE_FOLDERS_KEY = "sidebar-more-folders";
 /** How many of someone's own folders show before the rest go under More. */
 const FOLDERS_SHOWN = 5;
-/** Folders whose subfolders are folded away, by account. Open is the default, so nothing on
- * the server goes out of sight until someone folds it. */
+/** Paths folded away, by account. Unlisted means open, so no folder hides until someone folds it. */
 const FOLDED_KEY = "sidebar-folded-folders";
 
 /** Inbox, Sent and the like always sit at the top, even when the server keeps them inside
@@ -361,7 +360,6 @@ export function Sidebar({
       }
       return next;
     });
-  /** A folder's row, then its subfolders' rows under it, unless they're folded away. */
   const withSubfolders = (f: Folder, depth = 0): { folder: Folder; depth: number }[] => [
     { folder: f, depth },
     ...(isFolded(f) ? [] : subfoldersOf(f).flatMap((sub) => withSubfolders(sub, depth + 1))),
@@ -373,7 +371,8 @@ export function Sidebar({
   const overflow = ownFolders.length > FOLDERS_SHOWN ? ownFolders.slice(FOLDERS_SHOWN) : [];
   const shownRows = topFolders.filter((f) => !overflow.includes(f)).flatMap((f) => withSubfolders(f));
   const overflowRows = overflow.flatMap((f) => withSubfolders(f));
-  const moreFoldersShowing = moreFoldersOpen || overflow.some((f) => f.id === currentFolderId || holdsOpenFolder(f));
+  const showsOpenFolder = (f: Folder) => f.id === currentFolderId || holdsOpenFolder(f);
+  const moreFoldersShowing = moreFoldersOpen || overflow.some(showsOpenFolder);
   const hiddenFolders = folders.filter((f) => hiddenIn(folderGroup).includes(f.path));
   const viewDrag = useDragOrder(
     shownViews.map((x) => x.id),
@@ -412,6 +411,8 @@ export function Sidebar({
     const { moving, style, ...row } = folderDrag.row(f.path, i);
     // A hidden folder is listed alone, without what's inside it.
     const hasSubfolders = !hidden && subfoldersOf(f).length > 0;
+    const dragStyle = still ? {} : style;
+    const depthStyle = depth > 0 ? { "--depth": depth } : {};
     const button = (
       <button
         key={f.id}
@@ -419,7 +420,7 @@ export function Sidebar({
         aria-current={f.id === currentFolderId}
         {...named(f.role === "inbox" && f.unread > 0 ? tx("{name}, {n} unread", { name: folderLabel(f), n: f.unread }) : folderLabel(f))}
         {...(still ? {} : row)}
-        style={{ ...(still ? {} : style), ...(depth > 0 ? { "--depth": depth } : {}) } as React.CSSProperties}
+        style={{ ...dragStyle, ...depthStyle } as React.CSSProperties}
         onClick={() => {
           if (still || folderDrag.clicked()) onPickFolder(f.id);
         }}

@@ -39,7 +39,6 @@ pub struct RemoteFolder {
     pub path: String,
     pub name: String,
     pub role: String,
-    /// The path of the nearest folder above this one in the list, when it sits inside one.
     pub parent: Option<String>,
 }
 
@@ -917,9 +916,8 @@ fn classify_folder(n: &Name) -> Option<(RemoteFolder, bool)> {
     ))
 }
 
-/// The nearest folder above this one that's also in the list. Servers split a path into levels
-/// with their own mark, such as "/" or ".". A level the server lists but can't open, such as
-/// Gmail's "[Gmail]", isn't in the list, so a folder inside it goes to the next level up.
+/// A level the server can't open, such as Gmail's "[Gmail]", isn't in the list, so a folder
+/// inside it goes under the next level up.
 fn nearest_parent(path: &str, delimiter: Option<&str>, listed: &HashSet<String>) -> Option<String> {
     let delimiter = delimiter.filter(|d| !d.is_empty())?;
     let mut above = path;

@@ -9,7 +9,6 @@ pub fn seed(server: &FakeServer) {
     server.add_folder("Archive", &["\\HasNoChildren", "\\Archive"], 1);
     server.add_folder("Trash", &["\\HasNoChildren", "\\Trash"], 1);
     server.add_folder("Junk", &["\\HasNoChildren", "\\Junk"], 1);
-    // Folders inside folders, as many servers keep them.
     server.add_folder("Clients", &["\\HasChildren"], 1);
     server.add_folder("Clients/Acme", &["\\HasChildren"], 1);
     server.add_folder("Clients/Acme/2026", &["\\HasChildren"], 1);

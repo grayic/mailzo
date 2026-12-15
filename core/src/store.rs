@@ -6932,7 +6932,6 @@ mod tests {
         assert_eq!(parent_of("Clients/Acme"), Some(id_of("Clients")));
         assert_eq!(parent_of("Clients"), None);
 
-        // Deleted on the server: the subfolder moves to the top, not under a folder that's gone.
         s.replace_folders(a.id, &[folder("Clients/Acme", None)])
             .unwrap();
         let listed = s.list_folders(a.id).unwrap();

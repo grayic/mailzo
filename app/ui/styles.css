@@ -935,12 +935,10 @@ input.plain-input:not([type]) {
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
-/* A subfolder steps in under its parent, one step for each level. */
 .nav-item-sub {
   padding-left: calc(var(--s-5) + var(--depth) * var(--s-8));
 }
 
-/* A folder with subfolders leaves room at its end for the arrow that folds them away. */
 .nav-row {
   position: relative;
 }

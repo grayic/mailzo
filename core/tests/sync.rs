@@ -155,7 +155,6 @@ async fn a_new_subfolder_shows_under_its_parent_after_a_refresh_with_no_new_mail
     let again = r.sync().await;
     assert_eq!(again["folders_changed"], false);
 
-    // Made on the server's website: no mail moves, but the sidebar still has to look again.
     r.server.add_folder("Clients/Globex", &[], 1);
     let stats = r.sync().await;
     assert_eq!(stats["new_messages"], 0);
