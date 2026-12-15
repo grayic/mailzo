@@ -1866,5 +1866,8 @@
  "Learned from {0} spam and {1} good emails": "迷惑メール{0}件と通常メール{1}件から学習",
  "Address to block": "ブロックするアドレス",
  "Block": "ブロック",
- "Their emails go straight to Spam.": "メールはそのまま迷惑メールに入ります。"
+ "Their emails go straight to Spam.": "メールはそのまま迷惑メールに入ります。",
+ "Subfolders of {name}": "{name} のサブフォルダ",
+ "Show subfolders": "サブフォルダを表示",
+ "Hide subfolders": "サブフォルダを隠す"
 }

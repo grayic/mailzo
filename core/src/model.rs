@@ -198,6 +198,8 @@ pub struct Folder {
     pub path: String,
     pub name: String,
     pub role: String,
+    /// The folder this one sits inside on the server, when it's in the list too.
+    pub parent_id: Option<i64>,
     pub total: i64,
     pub unread: i64,
     pub last_synced_at: Option<i64>,

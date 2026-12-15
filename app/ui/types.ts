@@ -50,6 +50,8 @@ export interface Folder {
   path: string;
   name: string;
   role: string;
+  /** The folder this one sits inside on the server, when it's in the list too. */
+  parent_id: number | null;
   total: number;
   unread: number;
   last_synced_at: number | null;

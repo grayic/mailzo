@@ -1988,7 +1988,10 @@ mod link_warning_tests {
             .unwrap()
             .id;
         let folder = store
-            .replace_folders(account, &[("INBOX".into(), "Inbox".into(), "inbox".into())])
+            .replace_folders(
+                account,
+                &[("INBOX".into(), "Inbox".into(), "inbox".into(), None)],
+            )
             .unwrap()[0]
             .0;
         let email = |uid: u32| IncomingMessage {

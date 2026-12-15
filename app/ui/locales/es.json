@@ -1866,5 +1866,8 @@
  "Learned from {0} spam and {1} good emails": "Aprendió de {0} correos spam y {1} buenos",
  "Address to block": "Dirección que bloquear",
  "Block": "Bloquear",
- "Their emails go straight to Spam.": "Sus correos van directo a Spam."
+ "Their emails go straight to Spam.": "Sus correos van directo a Spam.",
+ "Subfolders of {name}": "Subcarpetas de {name}",
+ "Show subfolders": "Mostrar subcarpetas",
+ "Hide subfolders": "Ocultar subcarpetas"
 }

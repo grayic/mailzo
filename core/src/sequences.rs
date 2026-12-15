@@ -926,10 +926,11 @@ mod tests {
                 "me",
             )
             .unwrap();
-        let folders: Vec<(String, String, String)> = [("INBOX", "inbox"), ("Junk", "junk")]
-            .iter()
-            .map(|(p, r)| (p.to_string(), p.to_string(), r.to_string()))
-            .collect();
+        let folders: Vec<(String, String, String, Option<String>)> =
+            [("INBOX", "inbox"), ("Junk", "junk")]
+                .iter()
+                .map(|(p, r)| (p.to_string(), p.to_string(), r.to_string(), None))
+                .collect();
         let made = store.replace_folders(a.id, &folders).unwrap();
         let now = crate::identity::unix_now();
         // Never brought down yet, as just after adding the inbox.

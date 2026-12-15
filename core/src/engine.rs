@@ -2492,10 +2492,10 @@ impl Engine {
         let password = self.password(account_id).await?;
         let mut conn = ImapConnection::connect(&account, &password, self.reach()).await?;
         conn.create_folder(name).await?;
-        let list: Vec<(String, String, String)> =
+        let list: Vec<(String, String, String, Option<String>)> =
             crate::sync::with_chosen_roles(conn.folders().await?, &account)
                 .into_iter()
-                .map(|f| (f.path, f.name, f.role))
+                .map(|f| (f.path, f.name, f.role, f.parent))
                 .collect();
         self.store.replace_folders(account_id, &list)?;
         conn.logout().await;

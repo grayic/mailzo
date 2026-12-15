@@ -790,6 +790,10 @@ const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE bodies ADD COLUMN calendar INTEGER;
 "#,
+    // The path of the folder this one sits inside on the server, so it shows under it.
+    r#"
+    ALTER TABLE folders ADD COLUMN parent TEXT;
+"#,
 ];
 
 const ACCOUNT_COLUMNS: &str =
@@ -1195,6 +1199,7 @@ fn folder_counts_sql(grouped: bool) -> String {
     // folder and grouping them took a tenth of a second, this takes a few thousandths.
     format!(
         "SELECT f.id, f.account_id, f.path, f.name, f.role, f.last_synced_at,
+                (SELECT p.id FROM folders p WHERE p.account_id = f.account_id AND p.path = f.parent),
                 (SELECT COUNT(*) FROM messages m WHERE m.folder_id = f.id),
                 (SELECT COUNT(DISTINCT {unread}) FROM messages m INDEXED BY messages_counts
                  WHERE m.folder_id = f.id AND m.seen = 0 AND (f.role != 'inbox' OR (m.screened = 0
@@ -2370,19 +2375,21 @@ impl Store {
     // ---- folders ----
 
     /// Makes the local folder list match the server's, returning the folders
-    /// with INBOX first and sent mail next.
+    /// with INBOX first and sent mail next. Each folder comes as its path, name, role,
+    /// and the path of the folder it sits inside, if any.
     pub fn replace_folders(
         &self,
         account_id: i64,
-        folders: &[(String, String, String)],
+        folders: &[(String, String, String, Option<String>)],
     ) -> Result<Vec<(i64, String, String)>> {
         let mut db = self.db();
         let tx = db.transaction()?;
-        for (path, name, role) in folders {
+        for (path, name, role, parent) in folders {
             tx.execute(
-                "INSERT INTO folders (account_id, path, name, role) VALUES (?1, ?2, ?3, ?4)
-                 ON CONFLICT (account_id, path) DO UPDATE SET name = excluded.name, role = excluded.role",
-                params![account_id, path, name, role],
+                "INSERT INTO folders (account_id, path, name, role, parent) VALUES (?1, ?2, ?3, ?4, ?5)
+                 ON CONFLICT (account_id, path) DO UPDATE SET name = excluded.name, role = excluded.role,
+                   parent = excluded.parent",
+                params![account_id, path, name, role, parent],
             )?;
         }
         // An empty list means a broken reply, not a mailbox with no folders.
@@ -2440,8 +2447,9 @@ impl Store {
                 name: r.get(3)?,
                 role: r.get(4)?,
                 last_synced_at: r.get(5)?,
-                total: r.get(6)?,
-                unread: r.get(7)?,
+                parent_id: r.get(6)?,
+                total: r.get(7)?,
+                unread: r.get(8)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
@@ -6234,7 +6242,10 @@ mod tests {
             .insert_account("a@x.test", "A", "x.test", 993, Security::Tls, "a")
             .unwrap();
         let f = s
-            .replace_folders(a.id, &[("INBOX".into(), "Inbox".into(), "inbox".into())])
+            .replace_folders(
+                a.id,
+                &[("INBOX".into(), "Inbox".into(), "inbox".into(), None)],
+            )
             .unwrap();
         (s, a.id, f[0].0)
     }
@@ -6877,6 +6888,42 @@ mod tests {
         assert!(s.list_accounts().unwrap().is_empty());
     }
 
+    #[test]
+    fn a_subfolder_points_to_its_parent_until_the_parent_is_gone() {
+        let s = Store::open_in_memory().unwrap();
+        let a = s
+            .insert_account("a@x.test", "A", "x.test", 993, Security::Tls, "a")
+            .unwrap();
+        let folder = |path: &str, parent: Option<&str>| {
+            (
+                path.to_string(),
+                path.to_string(),
+                "folder".to_string(),
+                parent.map(String::from),
+            )
+        };
+        s.replace_folders(
+            a.id,
+            &[
+                folder("Clients", None),
+                folder("Clients/Acme", Some("Clients")),
+            ],
+        )
+        .unwrap();
+        let listed = s.list_folders(a.id).unwrap();
+        let id_of = |path: &str| listed.iter().find(|f| f.path == path).unwrap().id;
+        let parent_of = |path: &str| listed.iter().find(|f| f.path == path).unwrap().parent_id;
+        assert_eq!(parent_of("Clients/Acme"), Some(id_of("Clients")));
+        assert_eq!(parent_of("Clients"), None);
+
+        // Deleted on the server: the subfolder moves to the top, not under a folder that's gone.
+        s.replace_folders(a.id, &[folder("Clients/Acme", None)])
+            .unwrap();
+        let listed = s.list_folders(a.id).unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].parent_id, None);
+    }
+
     /// The quick look at recent mail gives just what going through all of it would: a pinned
     /// old conversation and an old one answered today still come first.
     #[test]
@@ -6889,8 +6936,8 @@ mod tests {
             .replace_folders(
                 a.id,
                 &[
-                    ("INBOX".into(), "Inbox".into(), "inbox".into()),
-                    ("Sent".into(), "Sent".into(), "sent".into()),
+                    ("INBOX".into(), "Inbox".into(), "inbox".into(), None),
+                    ("Sent".into(), "Sent".into(), "sent".into(), None),
                 ],
             )
             .unwrap();
@@ -7040,8 +7087,8 @@ mod tests {
                 .replace_folders(
                     a.id,
                     &[
-                        ("INBOX".into(), "Inbox".into(), "inbox".into()),
-                        ("Sent".into(), "Sent".into(), "sent".into()),
+                        ("INBOX".into(), "Inbox".into(), "inbox".into(), None),
+                        ("Sent".into(), "Sent".into(), "sent".into(), None),
                     ],
                 )
                 .unwrap();

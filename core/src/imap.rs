@@ -7,6 +7,7 @@ use crate::net::{connect_server, Reach};
 use async_imap::types::{Fetch, Flag, Mailbox, Name, NameAttribute};
 use async_imap::{Client, Session};
 use futures_util::TryStreamExt;
+use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
@@ -38,6 +39,8 @@ pub struct RemoteFolder {
     pub path: String,
     pub name: String,
     pub role: String,
+    /// The path of the nearest folder above this one in the list, when it sits inside one.
+    pub parent: Option<String>,
 }
 
 pub struct RemoteHeader {
@@ -329,7 +332,7 @@ impl ImapConnection {
                 .iter()
                 .any(|a| matches!(a, NameAttribute::Archive))
         });
-        Ok(one_folder_per_role(
+        let mut folders = one_folder_per_role(
             names
                 .iter()
                 .filter(|n| {
@@ -341,7 +344,17 @@ impl ImapConnection {
                 })
                 .filter_map(classify_folder)
                 .collect(),
-        ))
+        );
+        let delimiters: HashMap<&str, &str> = names
+            .iter()
+            .filter_map(|n| Some((n.name(), n.delimiter()?)))
+            .collect();
+        let listed: HashSet<String> = folders.iter().map(|f| f.path.clone()).collect();
+        for f in &mut folders {
+            let delimiter = delimiters.get(f.path.as_str()).copied();
+            f.parent = nearest_parent(&f.path, delimiter, &listed);
+        }
+        Ok(folders)
     }
 
     /// Opens a folder read-only, so nothing here can change the user's mail.
@@ -841,7 +854,6 @@ pub(crate) fn folder_name_from_server(raw: &str) -> String {
 /// wins over one whose name only suggests it, such as a Gmail label called "Sent" beside
 /// Gmail's own Sent Mail; otherwise the first wins. The rest are ordinary folders.
 fn one_folder_per_role(folders: Vec<(RemoteFolder, bool)>) -> Vec<RemoteFolder> {
-    use std::collections::HashSet;
     let marked: HashSet<String> = folders
         .iter()
         .filter(|(_, by_server)| *by_server)
@@ -894,7 +906,30 @@ fn classify_folder(n: &Name) -> Option<(RemoteFolder, bool)> {
     } else {
         name
     };
-    Some((RemoteFolder { path, name, role }, by_server))
+    Some((
+        RemoteFolder {
+            path,
+            name,
+            role,
+            parent: None,
+        },
+        by_server,
+    ))
+}
+
+/// The nearest folder above this one that's also in the list. Servers split a path into levels
+/// with their own mark, such as "/" or ".". A level the server lists but can't open, such as
+/// Gmail's "[Gmail]", isn't in the list, so a folder inside it goes to the next level up.
+fn nearest_parent(path: &str, delimiter: Option<&str>, listed: &HashSet<String>) -> Option<String> {
+    let delimiter = delimiter.filter(|d| !d.is_empty())?;
+    let mut above = path;
+    while let Some((up, _)) = above.rsplit_once(delimiter) {
+        if listed.contains(up) {
+            return Some(up.to_string());
+        }
+        above = up;
+    }
+    None
 }
 
 /// For older servers that do not label their special folders.
@@ -919,6 +954,7 @@ mod one_per_role_tests {
             path: path.into(),
             name: path.into(),
             role: role.into(),
+            parent: None,
         }
     }
 
@@ -941,6 +977,53 @@ mod one_per_role_tests {
         assert_eq!(role_of("Trash"), "trash");
         assert_eq!(role_of("Deleted Items"), "folder");
         assert_eq!(role_of("INBOX"), "inbox");
+    }
+}
+
+#[cfg(test)]
+mod parent_tests {
+    use super::nearest_parent;
+    use std::collections::HashSet;
+
+    fn listed(paths: &[&str]) -> HashSet<String> {
+        paths.iter().map(|p| p.to_string()).collect()
+    }
+
+    #[test]
+    fn a_subfolder_sits_under_the_nearest_folder_in_the_list() {
+        let list = listed(&["INBOX", "Clients", "Clients/Acme", "Clients/Acme/2026"]);
+        assert_eq!(
+            nearest_parent("Clients/Acme/2026", Some("/"), &list).as_deref(),
+            Some("Clients/Acme")
+        );
+        assert_eq!(
+            nearest_parent("Clients/Acme", Some("/"), &list).as_deref(),
+            Some("Clients")
+        );
+        assert_eq!(nearest_parent("Clients", Some("/"), &list), None);
+        // Dovecot keeps every folder inside the inbox, with "." between levels.
+        let list = listed(&["INBOX", "INBOX.cms"]);
+        assert_eq!(
+            nearest_parent("INBOX.cms", Some("."), &list).as_deref(),
+            Some("INBOX")
+        );
+    }
+
+    #[test]
+    fn a_level_that_cant_be_opened_is_skipped() {
+        let list = listed(&["Work", "Work/Hidden/Notes", "[Gmail]/Sent Mail"]);
+        assert_eq!(
+            nearest_parent("Work/Hidden/Notes", Some("/"), &list).as_deref(),
+            Some("Work")
+        );
+        assert_eq!(nearest_parent("[Gmail]/Sent Mail", Some("/"), &list), None);
+    }
+
+    #[test]
+    fn a_server_without_levels_keeps_every_folder_at_the_top() {
+        let list = listed(&["a/b", "a"]);
+        assert_eq!(nearest_parent("a/b", None, &list), None);
+        assert_eq!(nearest_parent("a/b", Some(""), &list), None);
     }
 }
 

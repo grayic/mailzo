@@ -1866,5 +1866,8 @@
  "Learned from {0} spam and {1} good emails": "스팸 {0}개와 정상 메일 {1}개로 학습함",
  "Address to block": "차단할 주소",
  "Block": "차단",
- "Their emails go straight to Spam.": "이 발신자의 메일은 바로 스팸으로 갑니다."
+ "Their emails go straight to Spam.": "이 발신자의 메일은 바로 스팸으로 갑니다.",
+ "Subfolders of {name}": "{name}의 하위 폴더",
+ "Show subfolders": "하위 폴더 보기",
+ "Hide subfolders": "하위 폴더 숨기기"
 }
