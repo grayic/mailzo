@@ -16,6 +16,10 @@ use std::time::{Duration, Instant};
 /// How far back new mail gets its quick replies written ahead: three days.
 const QUICK_REPLIES_FOR_SECS: i64 = 3 * 86_400;
 
+/// A folder as the server lists it: its path, name, role, and the path of the folder it
+/// sits inside, if any.
+pub type FolderRow = (String, String, String, Option<String>);
+
 const MIGRATIONS: &[&str] = &[
     r#"
     CREATE TABLE accounts (
@@ -2375,12 +2379,11 @@ impl Store {
     // ---- folders ----
 
     /// Makes the local folder list match the server's, returning the folders
-    /// with INBOX first and sent mail next. Each folder comes as its path, name, role,
-    /// and the path of the folder it sits inside, if any.
+    /// with INBOX first and sent mail next.
     pub fn replace_folders(
         &self,
         account_id: i64,
-        folders: &[(String, String, String, Option<String>)],
+        folders: &[FolderRow],
     ) -> Result<Vec<(i64, String, String)>> {
         let mut db = self.db();
         let tx = db.transaction()?;
@@ -2427,6 +2430,19 @@ impl Store {
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()?)
+    }
+
+    /// Each folder's path, name, role and parent, without counting what's in them, to tell
+    /// whether the list changed.
+    pub fn folder_layout(&self, account_id: i64) -> Result<Vec<FolderRow>> {
+        let db = self.reading_db();
+        let mut st = db.prepare(
+            "SELECT path, name, role, parent FROM folders WHERE account_id = ?1 ORDER BY path",
+        )?;
+        let rows = st.query_map([account_id], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     pub fn list_folders(&self, account_id: i64) -> Result<Vec<Folder>> {

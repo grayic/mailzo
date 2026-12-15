@@ -262,6 +262,8 @@ export interface SyncStats {
   more_to_download: boolean;
   /** Emails read, unread, starred or unstarred elsewhere. */
   flags_changed: number;
+  /** A folder was added, removed, renamed or moved on the server. */
+  folders_changed: boolean;
   /** New mail checked and spam moved. */
   filtered: number;
 }

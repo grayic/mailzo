@@ -372,6 +372,9 @@ pub struct SyncStats {
     pub more_to_download: bool,
     /// Emails read, unread, starred or unstarred elsewhere.
     pub flags_changed: usize,
+    /// A folder was added, removed, renamed or moved on the server, so the sidebar should
+    /// look again even when no mail changed.
+    pub folders_changed: bool,
     /// New unread mail in the inbox, for notifications.
     #[serde(skip)]
     pub new_mail: Vec<NewMail>,

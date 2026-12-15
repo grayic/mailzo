@@ -1050,6 +1050,7 @@ function Mail({
           stats.new_messages === 0 &&
           stats.removed_messages === 0 &&
           stats.flags_changed === 0 &&
+          !stats.folders_changed &&
           stats.filtered === 0 &&
           stats.older_saved === 0 &&
           stats.bodies_fetched === 0;
@@ -1058,6 +1059,7 @@ function Mail({
           (downloading &&
             stats.new_messages === 0 &&
             stats.removed_messages === 0 &&
+            !stats.folders_changed &&
             Date.now() - (lastShownAt.current.get(id) ?? 0) < SHOW_DOWNLOADS_EVERY_MS);
       } catch (e) {
         // A failed look brought nothing new.
